@@ -1,0 +1,4 @@
+interface:
+  display_name: "摄影后期 · 机位与透视"
+  short_description: "校正建筑、拱门与地面线条，保留人物比例和自然纵深，复核正面机位感"
+  default_prompt: "请用 $photo-perspective 检查这张照片的横平竖直，找出主立面和要保留的纵深线，按需校正并保护人物比例。"

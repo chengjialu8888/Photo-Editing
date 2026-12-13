@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob:; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>机位与透视 · 线条复核</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:24px;max-width:1560px;background:#f5f3ed;color:#252f30;font:15px/1.6 system-ui}
+h1{font-size:24px;letter-spacing:.04em;margin:0}p{margin:5px 0 16px}main{display:grid;grid-template-columns:minmax(0,1fr) 325px;gap:20px}
+section{background:#232827;border-radius:10px;display:grid;place-items:center;min-height:260px;color:#fff;overflow:hidden}
+#frame{position:relative;width:100%}img{width:100%;max-height:78vh;object-fit:contain;display:block}svg{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:manipulation}
+button,input,select{font:inherit;max-width:100%}button,select,input[type=number]{border-radius:6px;padding:5px 9px;border:1px solid #bfc6c2;background:white;color:inherit}button{cursor:pointer}
+input[type=number]{width:70px}label,.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+#readout{background:#dfebe4;padding:13px;border-radius:8px;margin:14px 0}li{padding:4px;border-bottom:1px solid #d7d9d4}
+small{color:#495958}ol{padding-left:28px}button:disabled{opacity:.45}
+@media(max-width:800px){main{grid-template-columns:1fr}body{padding:14px}img{max-height:52vh}section{min-height:140px}}
+</style>
+<h1>机位与透视 · 线条复核</h1>
+<p>在同一立面找长边，依次点选两端。照片仅在本页读取，原文件保持不变。</p>
+<div class="row"><label>原片 <input type="file" id="before" accept="image/jpeg,image/png,image/webp"></label><label>校正后 <input type="file" id="after" accept="image/jpeg,image/png,image/webp"></label></div>
+<main>
+<section><span id="empty">任选一张照片开始</span><div id="frame" hidden><img alt="当前取样照片" id="photo"><svg id="overlay" aria-label="点选线段端点"></svg></div></section>
+<aside>
+<div class="row"><button id="a" disabled>看原片</button><button id="b" disabled>看校正后</button><strong id="current"></strong></div>
+<div class="row"><select id="kind" aria-label="参照方向"><option value="h">水平参照</option><option value="v">垂直参照</option><option value="depth">保留纵深</option></select>
+<button id="undo">撤销</button><button id="clear">清空本图</button></div>
+<label>每端定位误差 ± <input type="number" id="error" min="0" step="1" value="2"> 原图像素</label>
+<div id="hint" role="status"></div><div id="readout" aria-live="polite"></div>
+<ol id="list"></ol>
+<small>默认误差取一个显示像素对应的原图像素数，至少两像素，可手调。正数代表顺时针偏斜，负数代表逆时针。误差按横线端点的上下偏移、竖线端点的左右偏移估算。测量只辅助判断，需自行确认参照与机位。前后请分别标记相同实体边缘。</small>
+</aside></main>
+<script src="lines.js"></script>
+<script>
+const $=id=>document.getElementById(id), img=$('photo'), svg=$('overlay')
+const slots=[{},{}], names=['原片','校正后'], types={h:'水平',v:'垂直',depth:'纵深'}
+let index=0, point=null, customError=false
+function switchTo(i){
+  index=i; point=null
+  const slot=slots[i]
+  $('frame').hidden=false; $('empty').hidden=true
+  img.onload=render; img.src=slot.url; svg.setAttribute('viewBox',[0,0,slot.w,slot.h].join(' '))
+  $('current').textContent=names[i]; render()
+}
+for(const [i,id] of ['before','after'].entries()){
+  const btn=$(i?'b':'a')
+  btn.onclick=()=>switchTo(i)
+  $(id).onchange=async e=>{
+    const file=e.target.files[0]
+    if(!file)return
+    const url=URL.createObjectURL(file), preview=new Image()
+    preview.src=url
+    try{await preview.decode()}catch{URL.revokeObjectURL(url);$('hint').textContent='照片读取失败，请换用 JPEG 或 PNG';return}
+    if(slots[i].url)URL.revokeObjectURL(slots[i].url)
+    slots[i]={url,w:preview.naturalWidth,h:preview.naturalHeight,lines:[]}
+    btn.disabled=false;switchTo(i)
+  }
+}
+function draw(tag,attrs){
+  const el=document.createElementNS('http://www.w3.org/2000/svg',tag)
+  for(const key in attrs)el.setAttribute(key,attrs[key])
+  svg.append(el)
+}
+function render(){
+  const {lines,w,h}=slots[index]
+  if(!lines)return
+  const scale=Math.max(w/svg.clientWidth,h/svg.clientHeight)
+  if(!customError)$('error').value=Math.max(2,Math.ceil(scale))
+  const err=$('error').valueAsNumber
+  $('hint').textContent=point?'再点同一条边的另一端':'请点选起点'
+  svg.replaceChildren();$('list').replaceChildren();$('readout').textContent=''
+  if(!Number.isFinite(err)||err<0){$('hint').textContent='误差需为非负数';return}
+  const refs=lines.map(([kind,a,b])=>lineReview.measure(kind,a,b,err))
+  refs.forEach(({a,b,kind,roll,lo,hi})=>{
+    const color={h:'#ffcf53',v:'#59f4ff',depth:'#ff99cf'}[kind]
+    draw('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:color,'stroke-width':2*scale})
+    const item=document.createElement('li')
+    item.textContent=types[kind]+(kind==='depth'?' · 保留，不参与估算':' · '+roll.toFixed(2)+'° ± '+Math.max(hi-roll,roll-lo).toFixed(2)+'°')
+    $('list').append(item)
+  })
+  if(point)draw('circle',{cx:point[0],cy:point[1],r:4*scale,fill:'#fff',stroke:'#111','stroke-width':scale})
+  const {state,rotate}=lineReview.review(refs)
+  $('readout').textContent=state==='trial'?'参照方向一致，可试'+(rotate>0?'顺':'逆')+'时针旋转 '+Math.abs(rotate).toFixed(2)+'°，再查人物和裁边。':
+    {few:'至少标记两条独立的横竖参照。',mixed:'参照倾角不一致。先查纵深、透视收束和局部弯曲，暂不建议整图旋转。',level:'目前没有足够证据支持旋转。若误差较大，沿更长的边重新取点。'}[state]
+}
+svg.onclick=e=>{
+  const {w,h,lines}=slots[index]
+  const {x,y}=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse())
+  if(x<0||x>w||y<0||y>h)return
+  if(!point)point=[x,y]
+  else{
+    const args=[$('kind').value,point,[x,y]]
+    try{lineReview.measure(...args);lines.push(args);point=null}
+    catch(err){$('hint').textContent=err.message;return}
+  }
+  render()
+}
+$('undo').onclick=()=>{if(point)point=null;else slots[index].lines?.pop();render()}
+$('clear').onclick=()=>{point=null;if(slots[index].url)slots[index].lines=[];render()}
+$('error').oninput=()=>{customError=true;render()}
+$('kind').onchange=()=>{point=null;render()}
+window.onresize=render
+</script>
+</html>

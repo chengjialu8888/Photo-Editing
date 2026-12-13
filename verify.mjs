@@ -10,7 +10,8 @@ import { plan } from './skills/photo-grade/scripts/plan.mjs'
 const root = dirname(fileURLToPath(import.meta.url))
 const source = join(root, 'skills')
 const names = readdirSync(source).filter(n => n.startsWith('photo-'))
-assert.equal(names.length, 9)
+assert.equal(names.length, 10)
+assert(names.includes('photo-perspective'))
 assert(names.includes('photo-light'))
 const read = f => readFileSync(f, 'utf8')
 
@@ -24,7 +25,7 @@ function checkSkill(dir, name) {
     const stat = lstatSync(path)
     assert(!stat.isSymbolicLink(), f)
     if (stat.isDirectory()) continue
-    assert(/\.(md|yaml)$/.test(f) || (name==='photo-grade' && ['plan.mjs','audit.js','review.html'].some(n=>f===join('scripts',n))), f)
+    assert(/\.(md|yaml)$/.test(f) || (name==='photo-perspective' && ['lines.html','lines.js'].some(n=>f===join('scripts',n))) || (name==='photo-grade' && ['plan.mjs','audit.js','review.html'].some(n=>f===join('scripts',n))), f)
     const s = read(path)
     assert(!/feishu\.cn|larkoffice|lark-cli|feishu-cli|~[\\/]|\/Users\/|\/home\/|[A-Z]:\\|Photo-Editing-private|DSC\d{4}|\bP93A\d|\bTODO\b/i.test(s), path)
     for(const m of s.matchAll(/\]\(([^)#]+)(?:#[^)]*)?\)/g)) {
@@ -42,7 +43,7 @@ try {
     cpSync(join(source,name), dir, {recursive:true})
     checkSkill(dir,name)
   }
-  console.log('9 standalone skills: references, metadata and privacy checks passed')
+  console.log('10 standalone skills: references, metadata and privacy checks passed')
   if (!process.argv.includes('--docs')) {
     const home = join(temp,'empty home')
     mkdirSync(home)
@@ -51,6 +52,25 @@ try {
       [join(folder,'scripts','plan.mjs'),...args],
       {cwd:home,env:{HOME:home,USERPROFILE:home,PATH:''},encoding:'utf8'}))
     const {createRequire}=await import('node:module')
+    const linesDir=join(temp,'独立安装 photo-perspective','photo-perspective','scripts')
+    const {measure,review}=createRequire(import.meta.url)(join(linesDir,'lines.js'))
+    const level=measure('h',[0,0],[900,1])
+    const tilted=measure('h',[0,0],[900,18])
+    const vertical=measure('v',[30,900],[48,0])
+    const depth=measure('depth',[0,0],[500,180])
+    assert.equal(tilted.roll,vertical.roll)
+    assert.equal(tilted.roll,measure('h',[900,18],[0,0]).roll)
+    assert.equal(review([tilted,depth]).state,'few')
+    assert.equal(review([level,measure('v',[3,10],[5,920])]).state,'level')
+    assert.equal(review([tilted,vertical,depth]).rotate,-tilted.roll)
+    const opposite=measure('v',[60,900],[42,0])
+    assert.equal(review([vertical,opposite]).state,'mixed')
+    assert.equal(review([opposite,measure('h',[0,18],[900,0])]).rotate,tilted.roll)
+    assert.throws(()=>measure('h',[3,3],[3,3]))
+    assert.throws(()=>measure('v',[1,0],[99,0]))
+    assert.throws(()=>measure('v',[1,0],[1,100],-1))
+    assert(read(join(linesDir,'lines.html')).includes('src="lines.js"'))
+    console.log('Line checks passed for roll, perspective conflicts, depth and endpoint uncertainty')
     const audit=createRequire(import.meta.url)(join(dir,'scripts','audit.js'))
     const mock=(fn)=>({width:121,height:121,read:()=>fn})
     const before=mock((x,y)=>y<60?[170,170,170]:[55,55,55])
