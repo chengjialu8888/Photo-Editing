@@ -1,0 +1,4 @@
+interface:
+  display_name: "摄影后期 · 限定色域"
+  short_description: "看主色内部的明暗冷暖，保留交代空间和尺度的小块异色，按实际画面决定取舍"
+  default_prompt: "请用 $photo-selective 看这张图里哪些颜色值得保留，哪些可以减弱。"

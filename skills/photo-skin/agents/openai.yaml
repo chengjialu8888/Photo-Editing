@@ -1,0 +1,4 @@
+interface:
+  display_name: "摄影后期 · 局部修肤"
+  short_description: "分别处理皮肤纹理、肤面小斑块和颜色，保留毛孔与原有特征，独立复查妆面"
+  default_prompt: "请用 $photo-skin，分别处理皮肤纹理、肤面小斑块和颜色，保留毛孔与原有特征，独立复查妆面。"

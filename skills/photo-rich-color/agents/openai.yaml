@@ -1,0 +1,4 @@
+interface:
+  display_name: "摄影后期 · 环境浓色"
+  short_description: "按衣料、花木、暖岩和背景的颜色关系，分离主色并保留环境层次与肤色"
+  default_prompt: "请用 $photo-rich-color，按衣料、花木、暖岩和背景的颜色关系，分离主色并保留环境层次与肤色。"

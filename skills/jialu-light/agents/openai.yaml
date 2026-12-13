@@ -1,4 +1,0 @@
-interface:
-  display_name: "佳路 · 光影塑造"
-  short_description: "从油画光影的启发出发，看明暗如何引导视线，保留形体转折和环境层次"
-  default_prompt: "请用 $jialu-light 看这张照片里光是怎么走的，按我的习惯调整光影，让视线有主次。"

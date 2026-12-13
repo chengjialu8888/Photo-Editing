@@ -1,5 +1,5 @@
 {
-  "name": "jialu-photo-skills",
+  "name": "photo-editing-toolbox",
   "private": true,
   "scripts": {
     "vault:lint": "node verify.mjs --docs",

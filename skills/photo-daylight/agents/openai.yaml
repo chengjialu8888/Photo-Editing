@@ -1,0 +1,4 @@
+interface:
+  display_name: "摄影后期 · 日光与逆光"
+  short_description: "区分硬光、白地与人物逆光，保护天空高光和衣料纹理，按受光单独处理人脸"
+  default_prompt: "请用 $photo-daylight，区分硬光、白地与人物逆光，保护天空高光和衣料纹理，按受光单独处理人脸。"

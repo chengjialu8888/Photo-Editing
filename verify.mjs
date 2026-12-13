@@ -1,11 +1,11 @@
-import { plan } from './skills/jialu-grade/scripts/plan.mjs'
+import { plan } from './skills/photo-grade/scripts/plan.mjs'
 import {readFileSync, readdirSync,existsSync} from 'node:fs'
 import {resolve,dirname} from 'node:path'
 import assert from 'node:assert/strict'
 const files=readdirSync('skills',{recursive:true})
 const skills=files.filter(x=>x.endsWith('SKILL.md'))
 assert.equal(skills.length,9)
-assert(skills.includes('jialu-light/SKILL.md'))
+assert(skills.includes('photo-light/SKILL.md'))
 for(const f of files){
   assert(!/\.(tiff?|jpg|png|ps[db]|dng|arw|xmp|cube|env)$/i.test(f))
   if(!/\.(md|yaml|mjs)$/.test(f)) continue
@@ -51,9 +51,9 @@ import { mkdtempSync, symlinkSync, unlinkSync, rmdirSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 const temp=mkdtempSync(resolve(tmpdir(),'photo-plan-'))
-const link=resolve(temp,'jialu-grade')
+const link=resolve(temp,'photo-grade')
 try {
-  symlinkSync(resolve('skills/jialu-grade'),link,'dir')
+  symlinkSync(resolve('skills/photo-grade'),link,'dir')
   const actual=execFileSync(process.execPath,[resolve(link,'scripts/plan.mjs'),'backlit','--skin'])
   assert.deepEqual(JSON.parse(actual),plan('backlit',['--skin']))
   console.log('Installed skill CLI passed')

@@ -1,0 +1,4 @@
+interface:
+  display_name: "摄影后期 · 发丝与手绘"
+  short_description: "分析发束走向、鬓角细丝与发影，区分手绘补丝和装饰线，保护眉睫与头饰"
+  default_prompt: "请用 $photo-hair，分析发束走向、鬓角细丝与发影，区分手绘补丝和装饰线，保护眉睫与头饰。"
