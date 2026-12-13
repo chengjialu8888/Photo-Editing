@@ -1,6 +1,6 @@
 # Photo Editing · 佳路的后期工具箱
 
-用 17 份分层 TIFF 归纳出四个可独立调用的后期维度。只公开技能、匿名参数与试调逻辑。底图、蒙版、逐图档案和手绘内容保留在本地。
+用 17 份分层 TIFF 归纳出五个可独立调用的后期维度。只公开技能、匿名参数与试调逻辑。底图、蒙版、逐图档案和手绘内容保留在本地。
 
 | 入口 | 适用条件 |
 |---|---|
@@ -9,11 +9,12 @@
 | [浓色](skills/jialu-rich-color/SKILL.md) | 彩衣与植被、暖岩、花树、彩色羽毛 |
 | [收色](skills/jialu-muted/SKILL.md) | 黄褐色干扰肤色、强反光背景 |
 | [限定色域](skills/jialu-selective/SKILL.md) | 冰蓝与金色建筑两个单例 |
-| [皮肤](skills/jialu-skin/SKILL.md) | 纹理、局部明暗、肤色与妆面 |
+| [光影](skills/jialu-light/SKILL.md) | 独立判断亮暗笔的分布，强调重点，弱化干扰。完整精修时每张检查 |
+| [皮肤](skills/jialu-skin/SKILL.md) | 纹理、肤面细小斑驳、肤色与妆面 |
 | [轮廓](skills/jialu-contour/SKILL.md) | 身体和面部独立检查 |
 | [发丝](skills/jialu-hair/SKILL.md) | 发影、自然细丝与装饰线 |
 
-整套安装时把 skills 下八个目录并列放入 Codex 的 skills 目录。示例请求为「用 $jialu-grade 按我的风格调这张逆光原片，只调色，保留红衣纹理」。只检查时可说「用 $jialu-hair 和 $jialu-contour 看鬓角和下颌，先给建议」。
+整套安装时把 skills 下九个目录并列放入 Codex 的 skills 目录。示例请求为「用 $jialu-grade 按我的风格调这张逆光原片，只调色，保留红衣纹理」。只做光影可说「用 $jialu-light 把视线集中到人物，保留背景的层次和原有调色」。只检查时可说「用 $jialu-hair 和 $jialu-contour 看鬓角和下颌，先给建议」。
 
 用 Node 22 或以上运行 `node skills/jialu-grade/scripts/plan.mjs backlit --bright --skin` 查看候选参数。它不读取或修改图片。Adobe 插件负责可用的调整，需可用的账户和照片输入。复杂图层、精确液化和手绘需要对应的专业编辑能力。试值还需在新原片上验证。
 

@@ -1,0 +1,4 @@
+interface:
+  display_name: "佳路 · 光影塑造"
+  short_description: "按视线落点判断哪里提亮、哪里压暗、哪里保留，区分局部手绘与皮肤均匀度"
+  default_prompt: "请用 $jialu-light 按我的 bnw 习惯处理这张照片的光影，让视线更集中，保留原来的调色和肤质。"

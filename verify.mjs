@@ -4,7 +4,8 @@ import {resolve,dirname} from 'node:path'
 import assert from 'node:assert/strict'
 const files=readdirSync('skills',{recursive:true})
 const skills=files.filter(x=>x.endsWith('SKILL.md'))
-assert.equal(skills.length,8)
+assert.equal(skills.length,9)
+assert(skills.includes('jialu-light/SKILL.md'))
 for(const f of files){
   assert(!/\.(tiff?|jpg|png|ps[db]|dng|arw|xmp|cube|env)$/i.test(f))
   if(!/\.(md|yaml|mjs)$/.test(f)) continue
@@ -17,7 +18,7 @@ for(const f of files){
     assert(readFileSync(resolve(dirname(path),'agents/openai.yaml'),'utf8').includes('$'+dirname(f)))
   }
 }
-console.log('8 skills, references and privacy checks passed')
+console.log(skills.length,'skills, references and privacy checks passed')
 if(process.argv.includes('--docs'))process.exit()
 const cases=new Set()
 for(const scene of ['white','backlit','hard','foliage','warm','brightColor','amber','glare','ice','gold']){
