@@ -78,6 +78,7 @@ for(const scene of ['white','backlit','hard','foliage','warm','brightColor','amb
     for(const {target,maskRequired,optional,options:o} of p.steps){
       assert.equal(optional,true)
       assert.equal(maskRequired,target!=='global')
+      if(i&8 && !maskRequired)assert(!('saturation' in o) && !('vibrance' in o))
       if(i&4)assert(!o.vibrance && !(o.channelSaturation>0))
       if(i&2)assert(!(o.darks<0))
       if(i&1 && !maskRequired)assert(o.highlights<=-15)

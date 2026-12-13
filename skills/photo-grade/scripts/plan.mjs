@@ -20,6 +20,10 @@ export function plan(scene, flags = []) {
   if (has('skin') && skill === 'selective') return {stop:'Isolate background first. For a portrait choose daylight, rich-color or muted.',steps:[]}
   function step(name, src) {
     const o={...src}
+    if (has('skin') && name==='global') {
+      delete o.vibrance
+      delete o.saturation
+    }
     if (has('vivid')) {
       if (o.vibrance>0) delete o.vibrance
       if (o.channelSaturation>0) {delete o.channelSaturation;delete o.channelTarget}
