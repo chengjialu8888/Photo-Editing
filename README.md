@@ -32,7 +32,7 @@
 | [限定色域](skills/photo-selective/SKILL.md) | 主色里的层次与小块异色，冰蓝与金色建筑各为一例 |
 | [光影](skills/photo-light/SKILL.md) | 独立判断亮暗笔的分布，强调重点，弱化干扰。完整精修时每张检查 |
 | [皮肤](skills/photo-skin/SKILL.md) | 纹理、肤面细小斑驳、肤色与妆面 |
-| [轮廓](skills/photo-contour/SKILL.md) | 身体和面部独立检查 |
+| [轮廓](skills/photo-contour/SKILL.md) | 身体和面部独立检查，确有需要时用 Photoshop 液化并保护周边参照 |
 | [发丝](skills/photo-hair/SKILL.md) | 发影、自然细丝与装饰线 |
 
 示例请求为「用 $photo-grade 按我的风格调这张逆光原片，只调色，保留红衣纹理」。只做光影可说「用 $photo-light 把视线集中到人物，保留背景的层次和原有调色」。只检查时可说「用 $photo-hair 和 $photo-contour 看鬓角和下颌，先给建议」。
