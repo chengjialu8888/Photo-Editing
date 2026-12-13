@@ -1,5 +1,5 @@
 // Parameter planning only. No image bytes or API credentials are read here.
-import { pathToFileURL } from 'node:url'
+import { realpathSync } from 'node:fs'
 const presets = {
   white: ['daylight', ['01'], {contrast: 7, highlights: -10}, ['shaded face', {exposure: 0.16}]],
   backlit: ['daylight', ['11','13'], {highlights: -16, shadows: 6}, ['shaded subject', {exposure: 0.22, shadows: 9}]],
@@ -33,7 +33,7 @@ export function plan(scene, flags = []) {
   }
   return {skill:'jialu-'+skill,cases, status:'unrendered proposal',steps:[step('global',main),step(scene==='backlit' && has('skin')?'shaded face excluding clothing':target,optional)].filter(s=>Object.keys(s.options).length)}
 }
-if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.filename===realpathSync(process.argv[1])) {
   const [scene,...flags]=process.argv.slice(2)
   console.log(scene?JSON.stringify(plan(scene,flags),null,2):Object.keys(presets).join(' '))
 }

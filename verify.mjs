@@ -45,3 +45,17 @@ assert.equal(cases.size,17)
 assert.throws(()=>plan('unknown'))
 assert.throws(()=>plan('hard',['--bad']))
 console.log('10 scenes × 16 flag combinations passed, 17 case IDs covered')
+import { mkdtempSync, symlinkSync, unlinkSync, rmdirSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { tmpdir } from 'node:os'
+const temp=mkdtempSync(resolve(tmpdir(),'photo-plan-'))
+const link=resolve(temp,'jialu-grade')
+try {
+  symlinkSync(resolve('skills/jialu-grade'),link,'dir')
+  const actual=execFileSync(process.execPath,[resolve(link,'scripts/plan.mjs'),'backlit','--skin'])
+  assert.deepEqual(JSON.parse(actual),plan('backlit',['--skin']))
+  console.log('Installed skill CLI passed')
+} finally {
+  if(existsSync(link)) unlinkSync(link)
+  rmdirSync(temp)
+}
