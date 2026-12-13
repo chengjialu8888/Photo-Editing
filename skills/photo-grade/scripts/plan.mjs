@@ -29,7 +29,7 @@ export function plan(scene, flags = []) {
     if (has('bright') && o.exposure>0) o.exposure=Math.min(o.exposure,.12)
     return {target:name, maskRequired:name!=='global', optional:true, options:o}
   }
-  return {skill:'photo-'+skill,cases, status:'unrendered proposal', review:['Check cyan-blue in open shadows, protecting skin midtones.', 'Distinguish a color on a material from sunlight across surfaces. Preserve the light source.'],steps:[step('global',main),step(scene==='backlit' && has('skin')?'shaded face excluding clothing':target,optional)].filter(s=>Object.keys(s.options).length)}
+  return {skill:'photo-'+skill,cases, status:'unrendered proposal', review:['Compare with a tone-only version. Check yellow highlights and blue shadows together before keeping any tint.', 'Distinguish a color on a material from sunlight across surfaces. Preserve the light source.'],steps:[step('global',main),step(scene==='backlit' && has('skin')?'shaded face excluding clothing':target,optional)].filter(s=>Object.keys(s.options).length)}
 }
 if (process.argv[1] && fileURLToPath(import.meta.url)===realpathSync(process.argv[1])) {
   const [scene,...flags]=process.argv.slice(2)

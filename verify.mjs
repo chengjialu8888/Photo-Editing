@@ -24,7 +24,7 @@ function checkSkill(dir, name) {
     const stat = lstatSync(path)
     assert(!stat.isSymbolicLink(), f)
     if (stat.isDirectory()) continue
-    assert(/\.(md|yaml)$/.test(f) || (name==='photo-grade' && f===join('scripts','plan.mjs')), f)
+    assert(/\.(md|yaml)$/.test(f) || (name==='photo-grade' && ['plan.mjs','audit.js','review.html'].some(n=>f===join('scripts',n))), f)
     const s = read(path)
     assert(!/feishu\.cn|larkoffice|lark-cli|feishu-cli|~[\\/]|\/Users\/|\/home\/|[A-Z]:\\|Photo-Editing-private|DSC\d{4}|\bP93A\d|\bTODO\b/i.test(s), path)
     for(const m of s.matchAll(/\]\(([^)#]+)(?:#[^)]*)?\)/g)) {
@@ -50,6 +50,31 @@ try {
     const run = (folder,...args) => JSON.parse(execFileSync(process.execPath,
       [join(folder,'scripts','plan.mjs'),...args],
       {cwd:home,env:{HOME:home,USERPROFILE:home,PATH:''},encoding:'utf8'}))
+    const {createRequire}=await import('node:module')
+    const audit=createRequire(import.meta.url)(join(dir,'scripts','audit.js'))
+    const mock=(fn)=>({width:121,height:121,read:()=>fn})
+    const before=mock((x,y)=>y<60?[170,170,170]:[55,55,55])
+    const split=mock((x,y)=>y<60?[190,180,130]:[40,60,110])
+    const boxes={light:[.2,.2,.4,.3],shade:[.2,.7,.4,.8],smooth:[.2,.4,.8,.4]}
+    const stable=audit.analyze(before,before,boxes)
+    assert(stable.readings.length && stable.readings.every(r=>r.delta===0))
+    assert.deepEqual(stable.flags,[])
+    const cast=audit.analyze(before,split,boxes)
+    assert(cast.flags.length && cast.regions.light[1].b>0 && cast.regions.shade[1].b<0)
+    const ridge=mock(x=>Array(3).fill(Math.abs(x-60)<10?190:80))
+    const flat=audit.analyze(ridge,before,{smooth:boxes.smooth,bone:boxes.smooth})
+    assert(flat.regions.smooth[0].turn>10 && flat.regions.smooth[1].turn===0 && flat.flags.length)
+    assert(audit.analyze(before,split,{bone:[.2,.3,.21,.3]}).skip.bone)
+    assert.throws(()=>audit.analyze(before,{...before,height:122},boxes))
+    assert.throws(()=>audit.analyze(before,before,{light:[-1,0,1,1]}))
+    const overview=fn=>Array.from({length:1200},(_,i)=>[...fn(i),255]).flat()
+    before.overview=overview(i=>Array(3).fill(i<600?70:195))
+    split.overview=overview(i=>i<600?[55,70,105]:[190,185,135])
+    assert(audit.analyze(before,split,{}).bands.every(t=>t.low.db<0&&t.high.db>0))
+    assert(audit.analyze(before,before,{}).bands.every(t=>t.split===0))
+    const html=read(join(dir,'scripts','review.html'))
+    assert(html.includes('src="audit.js"') && !html.includes('https://'))
+    console.log('Local audit verified with unchanged, split-tone, flattened and invalid inputs')
     assert.deepEqual(run(dir,'backlit','--skin'),plan('backlit',['--skin']))
     if (process.platform!=='win32') {
       const link=join(temp,'shortcut')

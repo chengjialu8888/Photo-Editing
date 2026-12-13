@@ -1,0 +1,152 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' file:; img-src 'self' file: blob:; style-src 'unsafe-inline'">
+<title>光色复核 · 本地对照</title>
+<style>
+*{box-sizing:border-box;min-width:0}body{margin:0 auto;max-width:1600px;padding:22px clamp(14px,3vw,50px) 50px;background:#f5f3ec;color:#232c29;font:15px/1.66 system-ui,sans-serif}h1,h2{font-family:serif;margin:0 0 9px;line-height:1.4}h1{font-size:32px}h2{font-size:22px}p{margin:8px 0}header,nav,.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}header{justify-content:space-between}main{display:grid;grid-template-columns:1.23fr 1fr;gap:28px;align-items:start}section{margin-top:16px}nav{border-block:1px solid #c7c8bd;padding:12px 0;margin-top:14px}button,.file,select{padding:6px 10px;border:1px solid #a2a69f;background:transparent;border-radius:4px;cursor:pointer;color:inherit;font:inherit}button:hover,.file:hover,button[aria-pressed=true]{background:#224e45;color:#fff;border-color:#224e45}label.file input{max-width:155px}small,.muted,summary{color:#555f58;font-size:13px}summary{cursor:pointer;padding:8px 0}textarea{width:100%;min-height:110px}#stage{display:grid;place-items:center;position:relative;background:#202320;min-height:200px;margin:10px 0}#photo{display:block;max-width:100%;max-height:62vh;user-select:none}#layer{position:absolute;cursor:crosshair;touch-action:none}#stage.big #photo{max-height:none;width:100%}#status,#flags{color:#934123}#status:empty,#flags:empty,#cases:empty{display:none}#flags p,#note:not(:empty){background:#ece6d9;padding:9px 14px;border-left:3px solid #996745}#note{white-space:pre-line}table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}td,th{border-bottom:1px solid #dadbd1;padding:6px 3px;text-align:right}td:first-child,th:first-child{text-align:left}tr[data-key]{cursor:pointer}tr[data-key]:hover,tr.active{background:#e3ebdf}#stats td:first-child{max-width:165px}td:last-child{font-size:12px}#curves svg{width:100%;max-width:340px;display:block}.file{font-size:13px}details{margin:10px 0}code{overflow-wrap:anywhere}#marks button{font-size:12px;padding:3px 6px}#marks{gap:5px}.notice{padding:10px 0;color:#5b554a}
+@media(min-width:1050px){main>section:first-child{position:sticky;top:10px}}
+@media(max-width:1049px){main{grid-template-columns:1fr;gap:6px}#photo{max-height:65vh}#stage{min-height:100px}td,th{padding:6px 2px}#stats td:first-child{max-width:128px}}
+</style>
+<header><h1>光色复核</h1><small>本地读取　·　仅作对照　·　无总分</small></header>
+
+<nav><label class="file">原片 <input type="file" accept="image/jpeg,image/png,image/webp" id="original"></label>
+<label class="file">试调 <input type="file" accept="image/jpeg,image/png,image/webp" id="edited"></label>
+<button id="measure">重新测量</button><button id="save">导出记录</button></nav>
+<p class="muted">在原片上标出要检查的关系。两版必须同构图、同方向、同尺寸，换原片会清空标记。每张脸分别测，液化或错位区域只作目测。</p>
+<main><section>
+<div class="row"><button id="before">原片</button><button id="after">试调</button><button id="show">隐藏标记</button><button id="big">放大</button><span id="name" class="muted"></span></div>
+<div id="stage"><img alt="选择本地原片和试调图" id="photo"><svg id="layer" aria-label="拖动标出测量区域"></svg></div>
+<div class="row"><select aria-label="标记类型" id="role"></select><button id="erase">清除此项</button><button id="undo">撤销</button></div>
+<p class="muted" id="hint"></p><div id="marks" class="row"></div><p id="status" role="status"></p>
+
+<details><summary>导入取样位置或复用上次的记录</summary><textarea id="config" aria-label="取样坐标"></textarea><button id="apply">应用坐标</button><button id="copy">显示当前坐标</button></details>
+</section>
+<section><h2>同一位置，改动了什么</h2><div id="flags"></div><div id="stats"></div><div id="curves"></div>
+<details open><summary>怎么读这张表</summary>
+<p>点一行可定位。末列是挪动取样点后「试调减原片」的最小值与最大值，跨过零就不宜断言方向。色度距离只比较 a*、b*，明度差另列。正 b* 偏黄，负 b* 偏蓝。</p>
+<p>框选只取同一材质内部，避开轮廓。连续面线沿皮肤渐变走，结构线横过本来就该保留的骨点。两条线的作用不同。注意百分比变化用百分点表示。监看值按浏览器转至 sRGB 后计算，触顶要回原配置文件复核。</p>
+</details>
+<details><summary>区域读数与缺项</summary><div id="regions"></div></details>
+</section></main>
+<script src="audit.js"></script>
+
+<script>
+const $=id=>document.getElementById(id), img=$('photo'),layer=$('layer'),roles=photoAudit.roles
+const guide=['人物、动作或景物的核心小块。配对相邻背景与抢眼处。','贴近落点的背景，避开主体轮廓与光晕。','可能把视线带走的角落、窗或地面。','同一材料迎光的面，不取最亮的反射点。','同一材料背光、仍有纹理的面。','想保住层次的浅色区域，避免纯镜面。','引导视线的衣料、唇色、光色等。','紧邻点睛色的一块材料，不要跨边。','未化浓妆的皮肤，避开嘴唇和发际。','沿同一面拖出线段，避开遮挡。长度至少 20 原图像素。','横过希望保留的转面画线，避开眉睫、唇和头发。']
+let pair=[],boxes={},history=[],result,active=0,draft,hidden=false,version=0,urls=[]
+for(const [k,v] of Object.entries(roles))$('role').add(new Option(v,k))
+const role=()=>$('role').value
+function message(s){$('status').textContent=s}
+function choose(k){$('role').value=k;draw()}
+function frame(i){
+ if(!pair[i])return
+ active=i;img.src=pair[i].src
+ $('before').setAttribute('aria-pressed',i===0);$('after').setAttribute('aria-pressed',i===1)
+ $('name').textContent=(i?'试调':'原片')+' · '+pair[i].width+' × '+pair[i].height
+}
+function draw(){
+ $('hint').textContent=guide[$('role').selectedIndex]
+ $('marks').replaceChildren()
+ for(const k of Object.keys(boxes)){
+  const b=document.createElement('button');b.textContent=roles[k];b.onclick=()=>choose(k)
+  b.setAttribute('aria-pressed',role()===k);$('marks').append(b)
+ }
+ const w=img.clientWidth,h=img.clientHeight
+ layer.style.width=w+'px';layer.style.height=h+'px'
+ layer.innerHTML=''
+ if(hidden||!pair[0])return
+ for(const [k,r] of Object.entries({...boxes,...(draft?{[role()]:draft}:{})})){
+  const [x,y,u,v]=r.map((a,i)=>a*(i%2?h:w)), col=k===role()?'#ffca51':'#fff'
+  const shape=photoAudit.isLine(k)?'line x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'"':'rect x="'+Math.min(x,u)+'" y="'+Math.min(y,v)+'" width="'+Math.abs(u-x)+'" height="'+Math.abs(v-y)+'"'
+  layer.innerHTML+='<'+shape+' stroke="#24241f" stroke-width="3" fill="none"/><'+shape+' stroke="'+col+'" stroke-width="1.5" fill="none"/>'
+  if(k===role())layer.innerHTML+='<text x="'+Math.max(1,Math.min(w-78,x))+'" y="'+Math.max(14,y-5)+'" fill="'+col+'" font-size="12" paint-order="stroke" stroke="#171912" stroke-width="2">'+roles[k]+'</text>'
+ }
+}
+new ResizeObserver(draw).observe(img)
+function point(e){
+ const r=layer.getBoundingClientRect()
+ return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height].map(v=>Math.max(0,Math.min(1,v)))
+}
+layer.onpointerdown=e=>{if(hidden||!pair[0])return;layer.setPointerCapture(e.pointerId);draft=[...point(e),...point(e)]}
+layer.onpointermove=e=>{if(!draft)return;draft.splice(2,2,...point(e));draw()}
+layer.onpointercancel=()=>{draft=null;draw()}
+layer.onpointerup=e=>{if(!draft)return;history.push({...boxes});boxes[role()]=[...draft.slice(0,2),...point(e)];draft=null;measure()}
+$('before').onclick=()=>frame(0);$('after').onclick=()=>frame(1)
+$('role').onchange=draw;$('show').onclick=()=>{hidden=!hidden;$('show').textContent=hidden?'显示标记':'隐藏标记';draw()}
+$('big').onclick=()=>{$('big').textContent=$('stage').classList.toggle('big')?'适合窗口':'放大'}
+$('erase').onclick=()=>{history.push({...boxes});delete boxes[role()];measure()}
+$('undo').onclick=()=>{if(history.length)boxes=history.pop();measure()}
+function source(im){
+ const width=im.naturalWidth,height=im.naturalHeight
+ const mini=document.createElement('canvas'),scale=Math.min(1,384/Math.max(width,height))
+ mini.width=Math.max(1,Math.round(width*scale));mini.height=Math.max(1,Math.round(height*scale))
+ const c=mini.getContext('2d',{colorSpace:'srgb'});c.drawImage(im,0,0,mini.width,mini.height)
+ const overview=c.getImageData(0,0,mini.width,mini.height).data
+ return {src:im.src,width,height,overview,read(x,y,w,h){
+   if(w*h>10000000)throw Error('区域过大，缩小取样范围')
+   const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h
+   const ctx=canvas.getContext('2d',{colorSpace:'srgb',willReadFrequently:true})
+   ctx.drawImage(im,x,y,w,h,0,0,w,h)
+   const buf=ctx.getImageData(0,0,w,h).data
+   canvas.width=canvas.height=1
+   return (i,j)=>{
+    const o=((j-y)*w+i-x)*4
+    if(buf[o+3]!==255)throw Error('遇到透明像素或取样越界')
+    return [buf[o],buf[o+1],buf[o+2]]
+   }
+ }}
+}
+async function setPair(srcs,points={}){
+ const token=++version
+ pair=[];history=[];result=null;boxes={};draft=null;hidden=false;$('show').textContent='隐藏标记'
+ img.removeAttribute('src');$('name').textContent='';clear();draw();message('正在读取…')
+ try{
+  const ready=await Promise.all(srcs.map(async src=>{if(!src)return null;const im=new Image();im.src=src;await im.decode();return source(im)}))
+  if(token!==version)return
+  pair=ready;boxes=points;frame(pair[0]?0:1);measure()
+ }catch(e){if(token===version)message('无法读取图片。请选本地 JPEG 或 PNG。')}
+}
+for(const [i,id] of ['original','edited'].entries())$(id).onchange=()=>{
+ const file=$(id).files[0];if(!file)return
+ if(!i){$('config').value='';urls.forEach(u=>{if(u)URL.revokeObjectURL(u)});urls=[];$('edited').value=''}
+ if(urls[i])URL.revokeObjectURL(urls[i])
+ urls[i]=URL.createObjectURL(file)
+ setPair([urls[0],urls[1]],i?boxes:{})
+}
+function clear(){for(const k of ['stats','curves','regions','flags'])$(k).replaceChildren()}
+function measure(){
+ clear();result=null;draw();message('')
+ if(!pair[0]||!pair[1]){message('请选择原片和试调图。');return}
+ try{
+  result=photoAudit.analyze(pair[0],pair[1],boxes)
+  const band=result.bands?.[0]
+  $('flags').innerHTML=(band?'<div>原片低彩度区域 · 黄蓝轴变化 Δb*<br>亮端 <b>'+band.high.db+'</b>　暗端 <b>'+band.low.db+'</b>　两端差 <b>'+band.split+'</b></div><small>按原片亮度各取 15%，复测 10%、20%。正值向黄，负值向蓝。只提示方向，不评好坏。</small>':'<small>低彩度范围不足，不能判断整幅偏色。</small>')+result.flags.map(s=>'<p>'+s+'</p>').join('')
+  if(Object.keys(result.skip).length)message(Object.entries(result.skip).map(([k,v])=>roles[k]+' · '+v).join('　'))
+  const rows=result.readings.map(r=>'<tr data-key="'+r.at[0]+'"><td>'+r.label+'</td><td>'+r.from+'</td><td>'+r.to+'</td><td>'+r.min+' 至 '+r.max+'</td></tr>').join('')
+  $('stats').innerHTML=rows?'<table><thead><tr><th>位置与指标</th><th>原片</th><th>试调</th><th>变化范围</th></tr></thead><tbody>'+rows+'</tbody></table>':'从「视觉落点」和「相邻背景」开始，在图上各拖一个框。'
+  for(const tr of $('stats').querySelectorAll('tr[data-key]'))tr.onclick=()=>choose(tr.dataset.key)
+  let details=''
+  for(const [k,[a,b]] of Object.entries(result.regions)){
+   if(a.line){
+    const lo=Math.min(...a.line,...b.line),hi=Math.max(...a.line,...b.line)
+    const path=(v,color)=>'<polyline fill="none" stroke="'+color+'" stroke-width="2" points="'+v.line.map((j,i)=>(4+i*308/(v.line.length-1))+','+(83-76*(j-lo)/Math.max(1,hi-lo))).join(' ')+'"/>'
+    $('curves').innerHTML+='<p>'+roles[k]+'　<small>原片灰 · 试调绿　L* '+lo+' 至 '+hi+'</small></p><svg viewBox="0 0 316 90" role="img" aria-label="原片与试调明度剖面">'+path(a,'#958c82')+path(b,'#115949')+'</svg>'
+   }else details+='<p>'+roles[k]+'　'+['L','a','b','C','span'].map(j=>j+' '+a[j]+'→'+b[j]).join('　')+'</p>'
+  }
+  $('regions').innerHTML=details+'<p>未标记　'+(result.unmarked.map(k=>roles[k]).join('、')||'无')+'</p>'
+ }catch(e){message(e.message)}
+}
+$('measure').onclick=measure
+$('copy').onclick=()=>{$('config').value=JSON.stringify({boxes})}
+$('apply').onclick=()=>{
+ try{const v=JSON.parse($('config').value).boxes
+ if(!v||Array.isArray(v)||typeof v!=='object'||!pair[0])throw Error()
+ photoAudit.analyze(pair[0],pair[0],v)
+ history.push({...boxes});boxes=v;measure()}catch(e){message('请先载入原片，核对 boxes 中的区域名和 0 到 1 坐标。')}
+}
+$('save').onclick=()=>{
+ if(!result)return message('暂无可导出的结果。')
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}))
+ a.download='review.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+}
+measure()
+</script></html>
