@@ -76,6 +76,27 @@ try {
     const before=mock((x,y)=>y<60?[170,170,170]:[55,55,55])
     const split=mock((x,y)=>y<60?[190,180,130]:[40,60,110])
     const boxes={light:[.2,.2,.4,.3],shade:[.2,.7,.4,.8],smooth:[.2,.4,.8,.4]}
+    // A background can gain broad modeling while losing fine contrast.
+    const room=(swing,texture,shirt)=>mock((x,y)=>{
+      if(x<40)return shirt
+      return Array(3).fill(130+(y<60?swing:-swing)+(x%2?texture:-texture))
+    })
+    const scene={focus:[.1,.2,.25,.4],near:[.55,.2,.8,.4],backLight:[.55,.2,.8,.4],backShade:[.55,.6,.8,.8]}
+    const cloud=room(6,12,[136,136,136])
+    const red=room(6,12,[184,23,27])
+    const sourceOnly=audit.analyze(cloud,null,scene)
+    assert.equal(sourceOnly.mode,'original')
+    assert(sourceOnly.readings.every(r=>r.sampleMin<=r.from && r.from<=r.sampleMax && !('delta' in r)))
+    assert.equal(sourceOnly.regions.focus.length,1)
+    assert(!('bands' in sourceOnly))
+    const reading=(data,key)=>data.readings.find(r=>r.label.startsWith(key))
+    assert(reading(audit.analyze(red,null,scene),'落点与邻景').from>reading(sourceOnly,'落点与邻景').from)
+    const shaped=audit.analyze(cloud,room(18,4,[136,136,136]),scene)
+    assert.equal(reading(shaped,'邻景内部').direction,'减少')
+    assert.equal(reading(shaped,'背景亮面减暗面').direction,'增加')
+    assert.equal(reading(shaped,'落点内部').direction,'持平')
+    assert(!reading(audit.analyze(cloud,null,{near:scene.near}),'背景亮面'))
+    console.log('Original-only review and independent background contrast checks passed')
     const stable=audit.analyze(before,before,boxes)
     assert(stable.readings.length && stable.readings.every(r=>r.delta===0))
     assert.deepEqual(stable.flags,[])

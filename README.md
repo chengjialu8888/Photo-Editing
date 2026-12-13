@@ -21,7 +21,7 @@
 
 ## 给新照片做可重复的对照
 
-按[六条原则与回退条件](skills/photo-grade/references/review.md)先留一版仅调明暗的对照，再检查颜色。可用浏览器在本地打开[光色复核页](skills/photo-grade/scripts/review.html)，与同目录的 audit.js 一起保留。选原片、试调图，框出关心的区域或沿形体画线。页内处理，可导出 JSON，无需安装环境。只做视觉检查时也可以逐条复核。阴影偏好青蓝，避免亮部与暗部分别染成黄、蓝。
+按[六条原则与回退条件](skills/photo-grade/references/review.md)先留一版仅调明暗的对照，再检查颜色。可用浏览器在本地打开[光色复核页](skills/photo-grade/scripts/review.html)，与同目录的 audit.js 一起保留。只选原片即可检查原有色彩和明暗关系。框出关心的区域或沿形体画线，加入同构图试调图后自动对照。页内处理，可导出 JSON，无需安装环境。只做视觉检查时也可以逐条复核。阴影偏好青蓝，避免亮部与暗部分别染成黄、蓝。
 
 ## 看光怎样把画面连起来
 
@@ -34,7 +34,7 @@
 | 入口 | 可以借用的经验 |
 |---|---|
 | [调色总入口](skills/photo-grade/SKILL.md) | 按当前画面决定取舍，允许只动局部或保留原貌。附[图层证据与反例](skills/photo-grade/references/evidence.md) |
-| [日光](skills/photo-daylight/SKILL.md) | 白地多人、硬光、逆光与暗脸 |
+| [阴天与日光](skills/photo-daylight/SKILL.md) | 区分同色层次与已成立的主色，判断背景哪里要收、哪里可加强。兼顾硬光、逆光与暗脸 |
 | [浓色](skills/photo-rich-color/SKILL.md) | 彩衣与植被、暖岩、花树、彩色羽毛 |
 | [收色](skills/photo-muted/SKILL.md) | 黄褐色干扰肤色、强反光背景 |
 | [限定色域](skills/photo-selective/SKILL.md) | 主色里的层次与小块异色，冰蓝与金色建筑各为一例 |

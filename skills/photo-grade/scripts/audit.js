@@ -4,7 +4,7 @@ const photoAudit = (() => {
   const roles = {
     focus:'视觉落点', near:'相邻背景', rival:'抢眼处', light:'受光面', shade:'背光面',
     white:'高光细节', accent:'点睛色', other:'点睛色邻区', skin:'肤色参照',
-    smooth:'连续面线', bone:'结构保护线'
+    smooth:'连续面线', bone:'结构保护线', backLight:'背景亮面', backShade:'背景暗面'
   }
   const isLine = key => key==='smooth' || key==='bone'
   const linear = Array.from({length:256},(_,i)=> i<=10 ? i/3294.6 : ((i/255+.055)/1.055)**2.4)
@@ -83,7 +83,8 @@ const photoAudit = (() => {
     return [.15,.1,.2].map(band)
   }
   function analyze(before,after,boxes){
-    if(before.width!==after.width||before.height!==after.height)throw Error('两版尺寸或方向不同，请先核对构图。')
+    const single=after===null
+    if(!single && (before.width!==after.width||before.height!==after.height))throw Error('两版尺寸或方向不同，请先核对构图。')
     const {width:W,height:H}=before, samples={},skip={}, readings=[]
     for(const [key,coords] of Object.entries(boxes)){
       if(!Object.hasOwn(roles,key)||!Array.isArray(coords)||coords.length!==4||
@@ -107,7 +108,7 @@ const photoAudit = (() => {
       }
       if(X<pad||Y<pad||X+w+pad>W||Y+h+pad>H){skip[key]='复测区域越界，请向内挪';continue}
       try{
-        samples[key]=[before,after].map(src=>{
+        samples[key]=(single?[before]:[before,after]).map(src=>{
           const pix=src.read(X-pad,Y-pad,w+2*pad,h+2*pad)
           return offsets.map(offset=>take(pix,offset))
         })
@@ -115,7 +116,12 @@ const photoAudit = (() => {
     }
     function add(label,k,fn,j){
       if(!samples[k] || (j&&!samples[j]))return
-      const v=[0,1].map(t=>samples[k][t].flatMap(a=>(j?samples[j][t]:[null]).map(b=>fn(a,b))))
+      const v=samples[k].map((group,t)=>group.flatMap(a=>(j?samples[j][t]:[null]).map(b=>fn(a,b))))
+      if(single){
+        readings.push({label,at:[k,j].filter(Boolean),from:round(v[0][0]),
+          sampleMin:round(Math.min(...v[0])),sampleMax:round(Math.max(...v[0]))})
+        return
+      }
       const diffs=v[1].map((x,i)=>x-v[0][i])
       const low=Math.min(...diffs),high=Math.max(...diffs)
       readings.push({label,at:[k,j].filter(Boolean),from:round(v[0][0]),to:round(v[1][0]),
@@ -125,6 +131,11 @@ const photoAudit = (() => {
     const gap=(a,b)=>a.L-b.L
     const color=(a,b)=>Math.hypot(a.a-b.a,a.b-b.b)
     add('落点减邻景 · L*','focus',gap,'near')
+    add('落点与邻景 · 色度距离','focus',color,'near')
+    add('落点内部 · L* P90−P10','focus',a=>a.span)
+    add('邻景内部 · L* P90−P10','near',a=>a.span)
+    add('背景亮面减暗面 · L*','backLight',gap,'backShade')
+    add('背景两面 · 色度距离','backLight',color,'backShade')
     add('落点减干扰 · L*','focus',gap,'rival')
     add('受光减背光 · L*','light',gap,'shade')
     add('受光减背光 · b*','light',(a,b)=>a.b-b.b,'shade')
@@ -148,6 +159,8 @@ const photoAudit = (() => {
     for(const [k,pair] of Object.entries(samples)){
       regions[k]=pair.map(a=>Object.fromEntries(Object.entries(a[0]).map(([k,v])=>[k,Array.isArray(v)?v.map(round):round(v)])))
     }
+    const common={size:[W,H],boxes,readings,regions,skip,unmarked:Object.keys(roles).filter(k=>!Object.hasOwn(boxes,k))}
+    if(single)return {...common,mode:'original'}
     const flags=[],bands=cast(before.overview,after.overview)
     if(bands?.every(b=>b.high.db>0&&b.low.db<0))
       flags.push('三档取样都出现亮黄暗蓝。用同一明暗、关闭分色的版本试比，保留有现场依据的色温差。')
@@ -161,7 +174,7 @@ const photoAudit = (() => {
     signal([],['连续面折返量','结构明度跨度'],'连续面和骨点的起伏同时减弱。核对是否把结构也抹掉了。')
     signal(['点睛色单通道触顶'],[],'点睛色触顶增多。先核对色域，再看布料或唇色有无细节损失。')
     if(samples.bone && samples.bone[0].every((a,i)=>a.net*samples.bone[1][i].net<0))flags.push('结构线明暗方向翻转，检查配准和主光。')
-    return {size:[W,H],boxes,bands,flags,readings,regions,skip,unmarked:Object.keys(roles).filter(k=>!Object.hasOwn(boxes,k))}
+    return {...common,bands,flags}
   }
   return {lab,roles,isLine,analyze}
 })()
