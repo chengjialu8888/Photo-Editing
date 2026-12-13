@@ -144,9 +144,11 @@ for(const scene of ['white','backlit','hard','foliage','warm','brightColor','amb
     const skip=['warm','ice'].includes(scene) && (i&7)===6
     assert.equal(p.steps.length===0,skip)
     assert(p.review.length>0)
-    for(const {target,maskRequired,optional,options:o} of p.steps){
+    for(const {target,maskRequired,featherRequired,optional,options:o} of p.steps){
       assert.equal(optional,true)
       assert.equal(maskRequired,target!=='global')
+      assert.equal(featherRequired,maskRequired)
+      assert(!Object.hasOwn(o,'featherRequired'))
       for(const key of ['vibrance','saturation','channelSaturation','channelTarget'])assert(!Object.hasOwn(o,key))
       if(i&4)assert(!(o.contrast>0))
       if(i&2)assert(!(o.darks<0))
