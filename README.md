@@ -42,7 +42,7 @@
 | [限定色域](skills/photo-selective/SKILL.md) | 主色里的层次与小块异色，冰蓝与金色建筑各为一例 |
 | [机位与透视](skills/photo-perspective/SKILL.md) | 扶正建筑、地面和拱门，分清整体倾斜、透视收束和局部变形 |
 | [光影](skills/photo-light/SKILL.md) | 独立判断亮暗笔的分布，强调重点，弱化干扰。完整精修时每张检查 |
-| [皮肤](skills/photo-skin/SKILL.md) | 纹理、肤面细小斑驳、肤色与妆面 |
+| [皮肤](skills/photo-skin/SKILL.md) | 纹理、明暗斑驳、肤色均匀度与妆面。可在光色复核页配对肤色参照和待查区域，检查红绿、黄蓝与明度差 |
 | [轮廓](skills/photo-contour/SKILL.md) | 身体和面部独立检查，确有需要时用 GIMP 变形或 Photoshop 液化并保护周边参照 |
 | [发丝](skills/photo-hair/SKILL.md) | 发顶与后侧发量、发影、顺着光向与风向的细丝 |
 

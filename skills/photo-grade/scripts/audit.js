@@ -4,7 +4,7 @@ const photoAudit = (() => {
   const roles = {
     focus:'视觉落点', near:'相邻背景', rival:'抢眼处', light:'受光面', shade:'背光面',
     white:'高光细节', accent:'点睛色', other:'点睛色邻区', skin:'肤色参照',
-    smooth:'连续面线', bone:'结构保护线', backLight:'背景亮面', backShade:'背景暗面'
+    smooth:'连续面线', bone:'结构保护线', backLight:'背景亮面', backShade:'背景暗面', skinCheck:'肤色待查'
   }
   const isLine = key => key==='smooth' || key==='bone'
   const linear = Array.from({length:256},(_,i)=> i<=10 ? i/3294.6 : ((i/255+.055)/1.055)**2.4)
@@ -152,6 +152,10 @@ const photoAudit = (() => {
     add('点睛色彩度 · C*','accent',a=>a.C)
     add('点睛色单通道触顶 %','accent',a=>a.limit)
     add('肤面彩度 · C*','skin',a=>a.C)
+    add('待查减参照 · 明度 L*','skinCheck',gap,'skin')
+    add('待查减参照 · 红绿 a*','skinCheck',(a,b)=>a.a-b.a,'skin')
+    add('待查减参照 · 黄蓝 b*','skinCheck',(a,b)=>a.b-b.b,'skin')
+    add('两处肤色 · 色度距离','skinCheck',color,'skin')
     add('连续面折返量 · L*','smooth',a=>a.turn)
     add('结构明度跨度 · L*','bone',a=>a.range)
     add('结构终点减起点 · L*','bone',a=>a.net)
