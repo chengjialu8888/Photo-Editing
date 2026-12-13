@@ -1,0 +1,4 @@
+interface:
+  display_name: "佳路 · 限定色域"
+  short_description: "在冰蓝水面和金色建筑两种特定条件下分离主色，保留白色与深部细节"
+  default_prompt: "请用 $jialu-selective，在冰蓝水面和金色建筑两种特定条件下分离主色，保留白色与深部细节。"

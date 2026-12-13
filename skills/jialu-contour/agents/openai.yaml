@@ -1,0 +1,4 @@
+interface:
+  display_name: "佳路 · 身体和面部轮廓"
+  short_description: "分开检查肩颈、四肢和脸部线条，区分光影与形变，保留表情及周围参照"
+  default_prompt: "请用 $jialu-contour，分开检查肩颈、四肢和脸部线条，区分光影与形变，保留表情及周围参照。"

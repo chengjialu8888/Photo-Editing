@@ -1,0 +1,4 @@
+interface:
+  display_name: "佳路 · 调色总入口"
+  short_description: "观察新原片的主体、光比和主色，选择合适的后期方案并独立核对执行范围"
+  default_prompt: "请用 $jialu-grade，观察新原片的主体、光比和主色，选择合适的后期方案并独立核对执行范围。"

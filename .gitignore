@@ -1,0 +1,16 @@
+*.tif
+*.tiff
+*.psd
+*.psb
+*.jpg
+*.jpeg
+*.png
+*.arw
+*.cr*
+*.dng
+*.cube
+*.xmp
+.DS_Store
+private/
+originals/
+.env*

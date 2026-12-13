@@ -1,0 +1,4 @@
+interface:
+  display_name: "佳路 · 暖色与反光控制"
+  short_description: "区分织物黄染与水面高光，保留皮肤色差、毛发层次和背景反光细节"
+  default_prompt: "请用 $jialu-muted，区分织物黄染与水面高光，保留皮肤色差、毛发层次和背景反光细节。"

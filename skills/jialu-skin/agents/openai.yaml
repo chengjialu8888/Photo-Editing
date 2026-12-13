@@ -1,0 +1,4 @@
+interface:
+  display_name: "佳路 · 局部修肤"
+  short_description: "分别处理皮肤纹理、局部明暗和颜色，保留毛孔与原有特征，独立复查妆面"
+  default_prompt: "请用 $jialu-skin，分别处理皮肤纹理、局部明暗和颜色，保留毛孔与原有特征，独立复查妆面。"

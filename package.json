@@ -1,0 +1,8 @@
+{
+  "name": "jialu-photo-skills",
+  "private": true,
+  "scripts": {
+    "vault:lint": "node verify.mjs --docs",
+    "verify": "node verify.mjs"
+  }
+}
