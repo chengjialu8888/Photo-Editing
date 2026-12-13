@@ -1,4 +1,4 @@
 interface:
   display_name: "摄影后期 · 调色与精修"
-  short_description: "从原片的明暗、冷暖和视线落点判断取舍，按需参考旧作，保留场景自己的光"
+  short_description: "沿主光安排青蓝阴影、受光面的冷暖与点睛色，兼顾面部过渡和整幅的主次"
   default_prompt: "请用 $photo-grade 按我的习惯调这张原片，保留最值得看的光和颜色。"

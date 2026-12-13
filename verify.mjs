@@ -74,15 +74,18 @@ for(const scene of ['white','backlit','hard','foliage','warm','brightColor','amb
     }
     assert(names.includes(p.skill))
     p.cases.forEach(c=>cases.add(c))
-    assert(p.steps.length>0)
+    // A dark, already vivid image may need no numeric edit.
+    const skip=['warm','ice'].includes(scene) && (i&7)===6
+    assert.equal(p.steps.length===0,skip)
+    assert(p.review.length>0)
     for(const {target,maskRequired,optional,options:o} of p.steps){
       assert.equal(optional,true)
       assert.equal(maskRequired,target!=='global')
-      if(i&8 && !maskRequired)assert(!('saturation' in o) && !('vibrance' in o))
-      if(i&4)assert(!o.vibrance && !(o.channelSaturation>0))
+      for(const key of ['vibrance','saturation','channelSaturation','channelTarget'])assert(!Object.hasOwn(o,key))
+      if(i&4)assert(!(o.contrast>0))
       if(i&2)assert(!(o.darks<0))
       if(i&1 && !maskRequired)assert(o.highlights<=-15)
-      assert.equal(!!o.channelTarget,'channelSaturation' in o)
+      assert(Object.keys(o).length && Object.values(o).every(Number.isFinite))
       if (scene==='backlit' && i&8 && maskRequired)assert(target.includes('excluding clothing'))
     }
   }
