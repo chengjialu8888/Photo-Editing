@@ -29,7 +29,7 @@ export function plan(scene, flags = []) {
     }
     if (has('bright') && name==='global') o.highlights=Math.min(o.highlights??0,-15)
     if (has('bright') && o.exposure>0) o.exposure=Math.min(o.exposure,.12)
-    return {target:name, maskRequired:name!=='global', optional:name!=='global', options:o}
+    return {target:name, maskRequired:name!=='global', optional:true, options:o}
   }
   return {skill:'jialu-'+skill,cases, status:'unrendered proposal',steps:[step('global',main),step(scene==='backlit' && has('skin')?'shaded face excluding clothing':target,optional)].filter(s=>Object.keys(s.options).length)}
 }

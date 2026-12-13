@@ -1,4 +1,4 @@
 interface:
-  display_name: "佳路 · 调色总入口"
-  short_description: "观察新原片的主体、光比和主色，选择合适的后期方案并独立核对执行范围"
-  default_prompt: "请用 $jialu-grade，观察新原片的主体、光比和主色，选择合适的后期方案并独立核对执行范围。"
+  display_name: "佳路 · 调色与精修"
+  short_description: "从原片的明暗、冷暖和视线落点判断取舍，按需参考旧作，保留场景自己的光"
+  default_prompt: "请用 $jialu-grade 按我的习惯调这张原片，保留最值得看的光和颜色。"

@@ -32,7 +32,8 @@ for(const scene of ['white','backlit','hard','foliage','warm','brightColor','amb
     assert(skills.includes(p.skill+'/SKILL.md'))
     p.cases.forEach(c=>cases.add(c))
     assert(p.steps.length>0)
-    for(const {target,maskRequired,options:o} of p.steps){
+    for(const {target,maskRequired,optional,options:o} of p.steps){
+      assert.equal(optional,true)
       assert.equal(maskRequired,target!=='global')
       if(i&4)assert(!o.vibrance && !(o.channelSaturation>0))
       if(i&2)assert(!(o.darks<0))
