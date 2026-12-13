@@ -1,24 +1,67 @@
-import { plan } from './skills/photo-grade/scripts/plan.mjs'
-import {readFileSync, readdirSync,existsSync} from 'node:fs'
-import {resolve,dirname} from 'node:path'
 import assert from 'node:assert/strict'
-const files=readdirSync('skills',{recursive:true})
-const skills=files.filter(x=>x.endsWith('SKILL.md'))
-assert.equal(skills.length,9)
-assert(skills.includes('photo-light/SKILL.md'))
-for(const f of files){
-  assert(!/\.(tiff?|jpg|png|ps[db]|dng|arw|xmp|cube|env)$/i.test(f))
-  if(!/\.(md|yaml|mjs)$/.test(f)) continue
-  const path=resolve('skills',f)
-  const s=readFileSync(path,'utf8')
-  assert(!/feishu\.cn|\/Users\/|DSC\d{4}|\bP93A\d|\bTODO\b/i.test(s))
-  for(const m of s.matchAll(/\]\(([^)]+\.md)\)/g)) assert(existsSync(resolve(dirname(path),m[1])),m[1])
-  if (f.endsWith('SKILL.md')) {
-    assert(s.startsWith('---\nname: '+dirname(f)+'\ndescription: '))
-    assert(readFileSync(resolve(dirname(path),'agents/openai.yaml'),'utf8').includes('$'+dirname(f)))
+import { execFileSync } from 'node:child_process'
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync,
+  readdirSync, rmSync, symlinkSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, relative, resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { plan } from './skills/photo-grade/scripts/plan.mjs'
+
+const root = dirname(fileURLToPath(import.meta.url))
+const source = join(root, 'skills')
+const names = readdirSync(source).filter(n => n.startsWith('photo-'))
+assert.equal(names.length, 9)
+assert(names.includes('photo-light'))
+const read = f => readFileSync(f, 'utf8')
+
+function checkSkill(dir, name) {
+  const main = read(join(dir, 'SKILL.md'))
+  assert(main.startsWith('---\nname: '+name+'\ndescription: '), name)
+  const meta = read(join(dir,'agents/openai.yaml'))
+  assert(meta.includes('$'+name) && !/^dependencies:/m.test(meta), name)
+  for (const f of readdirSync(dir,{recursive:true})) {
+    const path = resolve(dir,f)
+    const stat = lstatSync(path)
+    assert(!stat.isSymbolicLink(), f)
+    if (stat.isDirectory()) continue
+    assert(/\.(md|yaml)$/.test(f) || (name==='photo-grade' && f===join('scripts','plan.mjs')), f)
+    const s = read(path)
+    assert(!/feishu\.cn|larkoffice|lark-cli|feishu-cli|~[\\/]|\/Users\/|\/home\/|[A-Z]:\\|Photo-Editing-private|DSC\d{4}|\bP93A\d|\bTODO\b/i.test(s), path)
+    for(const m of s.matchAll(/\]\(([^)#]+)(?:#[^)]*)?\)/g)) {
+      const target = resolve(dirname(path),m[1])
+      assert(!relative(dir,target).startsWith('..'+sep) && target.startsWith(dir+sep), m[1])
+      assert(existsSync(target) && lstatSync(target).isFile(), m[1])
+    }
   }
 }
-console.log(skills.length,'skills, references and privacy checks passed')
+const temp = mkdtempSync(join(tmpdir(),'photo-tools-'))
+try {
+  for (const name of names) {
+    // Give each skill a separate parent with no sibling skills.
+    const dir = join(temp,'独立安装 '+name,name)
+    cpSync(join(source,name), dir, {recursive:true})
+    checkSkill(dir,name)
+  }
+  console.log('9 standalone skills: references, metadata and privacy checks passed')
+  if (!process.argv.includes('--docs')) {
+    const home = join(temp,'empty home')
+    mkdirSync(home)
+    const dir = join(temp,'独立安装 photo-grade','photo-grade')
+    const run = (folder,...args) => JSON.parse(execFileSync(process.execPath,
+      [join(folder,'scripts','plan.mjs'),...args],
+      {cwd:home,env:{HOME:home,USERPROFILE:home,PATH:''},encoding:'utf8'}))
+    assert.deepEqual(run(dir,'backlit','--skin'),plan('backlit',['--skin']))
+    if (process.platform!=='win32') {
+      const link=join(temp,'shortcut')
+      symlinkSync(dir,link,'dir')
+      assert.deepEqual(run(link,'hard','--bright'),plan('hard',['--bright']))
+    }
+    assert.deepEqual(readdirSync(home),[])
+    console.log('Planner launched from an unrelated folder with empty home and PATH')
+  }
+} finally {
+  rmSync(temp,{recursive:true,force:true})
+}
 if(process.argv.includes('--docs'))process.exit()
 const cases=new Set()
 for(const scene of ['white','backlit','hard','foliage','warm','brightColor','amber','glare','ice','gold']){
@@ -29,7 +72,7 @@ for(const scene of ['white','backlit','hard','foliage','warm','brightColor','amb
       assert(p.stop && p.steps.length===0)
       continue
     }
-    assert(skills.includes(p.skill+'/SKILL.md'))
+    assert(names.includes(p.skill))
     p.cases.forEach(c=>cases.add(c))
     assert(p.steps.length>0)
     for(const {target,maskRequired,optional,options:o} of p.steps){
@@ -47,17 +90,3 @@ assert.equal(cases.size,17)
 assert.throws(()=>plan('unknown'))
 assert.throws(()=>plan('hard',['--bad']))
 console.log('10 scenes × 16 flag combinations passed, 17 case IDs covered')
-import { mkdtempSync, symlinkSync, unlinkSync, rmdirSync } from 'node:fs'
-import { execFileSync } from 'node:child_process'
-import { tmpdir } from 'node:os'
-const temp=mkdtempSync(resolve(tmpdir(),'photo-plan-'))
-const link=resolve(temp,'photo-grade')
-try {
-  symlinkSync(resolve('skills/photo-grade'),link,'dir')
-  const actual=execFileSync(process.execPath,[resolve(link,'scripts/plan.mjs'),'backlit','--skin'])
-  assert.deepEqual(JSON.parse(actual),plan('backlit',['--skin']))
-  console.log('Installed skill CLI passed')
-} finally {
-  if(existsSync(link)) unlinkSync(link)
-  rmdirSync(temp)
-}
