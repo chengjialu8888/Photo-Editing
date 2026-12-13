@@ -43,11 +43,11 @@
 | [机位与透视](skills/photo-perspective/SKILL.md) | 扶正建筑、地面和拱门，分清整体倾斜、透视收束和局部变形 |
 | [光影](skills/photo-light/SKILL.md) | 独立判断亮暗笔的分布，强调重点，弱化干扰。完整精修时每张检查 |
 | [皮肤](skills/photo-skin/SKILL.md) | 纹理、肤面细小斑驳、肤色与妆面 |
-| [轮廓](skills/photo-contour/SKILL.md) | 身体和面部独立检查，确有需要时用 Photoshop 液化并保护周边参照 |
-| [发丝](skills/photo-hair/SKILL.md) | 发影、自然细丝与装饰线 |
+| [轮廓](skills/photo-contour/SKILL.md) | 身体和面部独立检查，确有需要时用 GIMP 变形或 Photoshop 液化并保护周边参照 |
+| [发丝](skills/photo-hair/SKILL.md) | 发顶与后侧发量、发影、顺着光向与风向的细丝 |
 
 示例请求为「用 $photo-grade 按我的风格调这张逆光原片，只调色，保留红衣纹理」。只做光影可说「用 $photo-light 把视线集中到人物，保留背景的层次和原有调色」。只检查时可说「用 $photo-hair 和 $photo-contour 看鬓角和下颌，先给建议」。
 
-需要试值时，可用 Node 22 或以上运行 `node skills/photo-grade/scripts/plan.mjs backlit --bright --skin` 查看候选参数。此脚本默认不调用，输出的每一步都可以跳过。它不读取或修改图片。Adobe 插件负责可用的调整，需可用的账户和照片输入。复杂图层、精确液化和手绘需要对应的专业编辑能力。试值还需在新原片上验证。
+需要试值时，可用 Node 22 或以上运行 `node skills/photo-grade/scripts/plan.mjs backlit --bright --skin` 查看候选参数。此脚本默认不调用，输出的每一步都可以跳过。它不读取或修改图片。Adobe 插件负责可用的调整，需可用的账户和照片输入。本地也可用 GIMP 在独立图层做局部变形、羽化蒙版修肤和发丝绘制，无需 Adobe 账户。试值还需在新原片上验证。
 
 维护者可在仓库中运行 `npm run verify` 检查各技能的独立性、链接和参数分支。使用技能时无需此步骤。
