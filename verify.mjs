@@ -1,16 +1,17 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync,
-  readdirSync, rmSync, symlinkSync } from 'node:fs'
+  readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve, sep } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { plan } from './skills/photo-grade/scripts/plan.mjs'
 
 const root = dirname(fileURLToPath(import.meta.url))
 const source = join(root, 'skills')
 const names = readdirSync(source).filter(n => n.startsWith('photo-'))
-assert.equal(names.length, 10)
+assert.equal(names.length, 11)
+assert(names.includes('photo-master-color'))
 assert(names.includes('photo-perspective'))
 assert(names.includes('photo-light'))
 const read = f => readFileSync(f, 'utf8')
@@ -25,7 +26,7 @@ function checkSkill(dir, name) {
     const stat = lstatSync(path)
     assert(!stat.isSymbolicLink(), f)
     if (stat.isDirectory()) continue
-    assert(/\.(md|yaml)$/.test(f) || (name==='photo-perspective' && ['lines.html','lines.js'].some(n=>f===join('scripts',n))) || (name==='photo-grade' && ['plan.mjs','audit.js','review.html'].some(n=>f===join('scripts',n))), f)
+    assert(/\.(md|yaml)$/.test(f) || (name==='photo-master-color' && f===join('scripts','compare.mjs')) || (name==='photo-perspective' && ['lines.html','lines.js'].some(n=>f===join('scripts',n))) || (name==='photo-grade' && ['plan.mjs','audit.js','review.html'].some(n=>f===join('scripts',n))), f)
     const s = read(path)
     assert(!/feishu\.cn|larkoffice|lark-cli|feishu-cli|~[\\/]|\/Users\/|\/home\/|[A-Z]:\\|Photo-Editing-private|DSC\d{4}|\bP93A\d|\bTODO\b/i.test(s), path)
     for(const m of s.matchAll(/\]\(([^)#]+)(?:#[^)]*)?\)/g)) {
@@ -43,7 +44,7 @@ try {
     cpSync(join(source,name), dir, {recursive:true})
     checkSkill(dir,name)
   }
-  console.log('10 standalone skills: references, metadata and privacy checks passed')
+  console.log(names.length + ' standalone skills: references, metadata and privacy checks passed')
   if (!process.argv.includes('--docs')) {
     const home = join(temp,'empty home')
     mkdirSync(home)
@@ -109,6 +110,27 @@ try {
     assert(reading(audit.analyze(before,null,skinPair),'待查减参照 · 明度').from<0)
     assert(!reading(audit.analyze(blotch,null,{skin:skinPair.skin}),'两处肤色'))
     console.log('Paired skin checks passed for red, blue, neutral, brightness and missing reference areas')
+    const masterPath=join(temp,'独立安装 photo-master-color','photo-master-color','scripts','compare.mjs')
+    const {compare}=await import(pathToFileURL(masterPath).href)
+    // The two frames differ in size, orientation and subject position.
+    const side={width:203,height:91,read:()=>x=>x>125?[175,122,92]:[83,82,81]}
+    const flipped={focus:[.78,.15,.92,.3],near:[.12,.45,.32,.6]}
+    const ref=audit.analyze(side,null,flipped)
+    const [pair]=compare(ref,shaped)
+    assert(pair.reference.L>0 && pair.reference.a>0 && pair.reference.b>0)
+    assert.equal(pair.original.L,reading(shaped,'落点减邻景').from)
+    assert(!('trial' in compare(ref,sourceOnly)[0]))
+    assert.throws(()=>compare(ref,trial))
+    assert.throws(()=>compare(shaped,ref))
+    assert.throws(()=>compare(ref,{...shaped,regions:{...shaped.regions,near:[]}}))
+    const paths=[ref,shaped].map((record,i)=>{
+      const file=join(temp,'取样 '+i+'.json')
+      writeFileSync(file,JSON.stringify(record))
+      return file
+    })
+    const output=execFileSync(process.execPath,[masterPath,...paths],{cwd:home,env:{HOME:home,PATH:''},encoding:'utf8'})
+    assert.deepEqual(JSON.parse(output),[pair])
+    console.log('Reference transfer checks passed for independent crops, optional trials and missing pairs')
     const stable=audit.analyze(before,before,boxes)
     assert(stable.readings.length && stable.readings.every(r=>r.delta===0))
     assert.deepEqual(stable.flags,[])

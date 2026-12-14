@@ -1,0 +1,4 @@
+interface:
+  display_name: "摄影后期 · 大师仿色"
+  short_description: "从上传的参考作品解析光色关系，按原片条件迁移，并保留个人修图习惯"
+  default_prompt: "请用 $photo-master-color 分析我上传的作品，指出适用场景、可借鉴的光色关系和不宜照搬的部分。"
